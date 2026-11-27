@@ -4,6 +4,7 @@ import models
 from routers import urls, auth
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
+from fastapi.responses import FileResponse, RedirectResponse
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -12,9 +13,9 @@ app = FastAPI(title="intial url shortener")
 app.include_router(urls.router)
 app.include_router(auth.router)
 
-@app.get("/")
-def root():
-    return {"message": "API configued"}
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse("static/index.html")
 
 @app.get("/{code}")
 def redirect(code: str,db: Session= Depends(get_db)):

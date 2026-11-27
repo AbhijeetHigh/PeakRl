@@ -1,25 +1,27 @@
 services:
   db:
     image: postgres:16
-    enviroment:
-      POSTGRES_PASSWORD: secret
-      POSTGRES_DB: shortener
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d shortener"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 3s
       retries: 10
 
-api:
-  build: .
-  ports:
-    - "8000:8000"
-  enviroments:
-    DATABASE_URL: postgresql+psycopg://postgres:secret@db:5432/shortener
-    BASE_URL: ${BASE_URL}
-  depends_on:
-    db:
-      condition: service_healthy
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      BASE_URL: ${BASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

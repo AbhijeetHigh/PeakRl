@@ -7,7 +7,7 @@ import os
 
 router = APIRouter(prefix="/urls",tags=["URLs"])
 @router.post("/shorten",response_model=schemas.URLResponse)
-def create_short_url(item: schemas.URLCreate, user_id: int, db: Session = Depends(get_db)):
+def create_short_url(item: schemas.URLCreate, db: Session = Depends(get_db)):
     db_url=models.URL(target_url=str(item.target_url))
     db.add(db_url)
     db.flush()
@@ -16,5 +16,5 @@ def create_short_url(item: schemas.URLCreate, user_id: int, db: Session = Depend
 
     return {
         "target_url": db_url.target_url,
-        "short_url": f"{os.environ.get('BASE_URL,http://localhost:8000')}/{db_url.short_code}"
+        "short_url": f"{os.environ.get('BASE_URL', 'http://localhost:8000')}/{db_url.short_code}"
     }

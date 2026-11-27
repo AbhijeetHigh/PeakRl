@@ -1,4 +1,7 @@
-fastapi
-uvicorn
-sqlalchemy
-psycopg[binary]
+fastapi==0.165.0
+uvicorn==0.54.0
+SQLAlchemy==2.1.9
+psycopg==3.3.9
+psycopg-binary==3.3.9
+argon2-cffi
+email-validator
