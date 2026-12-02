@@ -1,13 +1,14 @@
-from pydantic import BaseModel, HttpUrl, ConfigDict
+from pydantic import BaseModel, HttpUrl, ConfigDict, EmailStr, Field
 
 model_config = ConfigDict(from_attributes=True)
 class UserCreate(BaseModel):
-    email: str
-    password: str
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=25)
 
 class UserResponse(BaseModel):
     id: int
-    email: str
+    email: EmailStr
+    model_config = ConfigDict(from_attributes=True)
 
 
 class URLCreate(BaseModel):
