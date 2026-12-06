@@ -19,7 +19,8 @@ def home():
 
 @app.get("/{code}")
 def redirect(code: str,db: Session= Depends(get_db)):
-    url = db.query(models.URL).filter_by(short_code=code).first()
+    url = db.query(models.URL).filter(models.URL.short_code == code,
+                                         models.URL.deleted_at.is_(None)).first()
     if not url:
         raise HTTPException(404)
     return RedirectResponse(url.target_url)

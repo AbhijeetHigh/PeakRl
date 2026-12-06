@@ -1,6 +1,7 @@
 from sqlalchemy import  Integer , String , ForeignKey, DateTime, func
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from database import Base
+from datetime import datetime
 
 class User(Base):
     __tablename__ ="users"
@@ -19,5 +20,6 @@ class URL(Base):
     short_code: Mapped[str | None] = mapped_column(String, unique=True, index=True)
     created_at: Mapped[DateTime] = mapped_column(DateTime,server_default=func.now())
     owner_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"))
+    deleted_at: Mapped[datetime | None]= mapped_column(DateTime)
 
     owner = relationship("User", back_populates="urls")

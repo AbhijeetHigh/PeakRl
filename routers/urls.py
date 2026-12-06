@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from database import get_db
 import models, schemas
 from utils import id_to_base62
@@ -23,6 +24,36 @@ def create_short_url(item: schemas.URLCreate, db: Session = Depends(get_db)
     }
 
 @router.get("/mine")
-def my_urls(user = Depends(require_user), db: Session= Depends(get_db)):
-    rows = db.query(models.URL).filter_by(owner_id=user.id).all()
+def my_urls(trash: bool = False,user = Depends(require_user), db: Session= Depends(get_db)):
+    col = models.URL.deleted_at
+    rows = models.URL.deleted_at
+    rows = (db.query(models.URL)
+              .filter(models.URL.owner_id == user.id,
+                      col.isnot(None) if trash else col.is_(None))
+              .all())
     return [{"short_code": r.short_code, "target_url": r.target_url} for r in rows]
+
+def owned(code:str, user, db: Session, trashed: bool):
+    col = models.URL.deleted_at
+    row = (db.query(models.URL).filter(models.URL.short_code == code,
+                                       models.URL.owner_id == user.id,
+                                       col.isnot(None) if trashed else col.is_(None))
+                                .first())
+    if not row:
+        raise HTTPException(404,"link not found")
+    return row
+
+@router.delete("/{code}", status_code=204)
+def soft_delete(code: str, user=Depends(require_user), db: Session=Depends(get_db)):
+    owned(code, user, db, trashed=False).deleted_at=func.now()
+    db.commit()
+
+@router.post("/{code}/restore", status_code=204)
+def restore(code: str, user=Depends(require_user), db: Session=Depends(get_db)):
+    owned(code, user, db, trashed=True).deleted_at = None
+    db.commit()
+
+@router.delete("/{code}/permanent", status_code=204)
+def hard_delete(code: str, user=Depends(require_user), db: Session=Depends(get_db)):
+    db.delete(owned(code, user, db, trashed=True))
+    db.commit()
