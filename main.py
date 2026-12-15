@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 
 models.Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="intial url shortener")
+app = FastAPI(title="PeakRL")
 
 app.include_router(urls.router)
 app.include_router(auth.router)
