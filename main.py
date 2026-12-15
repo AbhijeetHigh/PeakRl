@@ -1,6 +1,7 @@
 from fastapi import FastAPI , Depends, HTTPException
 from database import engine , get_db
 import models
+import cache
 from routers import urls, auth
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -19,9 +20,15 @@ def home():
 
 @app.get("/{code}")
 def redirect(code: str,db: Session= Depends(get_db)):
-    url = db.query(models.URL).filter(models.URL.short_code == code,
-                                         models.URL.deleted_at.is_(None)).first()
-    if not url:
-        raise HTTPException(404)
-    return RedirectResponse(url.target_url)
+    target = cache.get(code)
+    if target is None:
+        url = db.query(models.URL).filter(
+            models.URL.short_code == code,
+            models.URL.deleted_at.is_(None)
+        ).first()
+        if not url:
+            raise HTTPException(404)
+        target = url.target_url
+        cache.put(code, target)
+    return RedirectResponse(target)
 

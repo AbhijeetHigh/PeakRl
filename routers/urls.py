@@ -6,6 +6,7 @@ import models, schemas
 from utils import id_to_base62
 import os
 from routers.auth import current_user, require_user
+import cache
 
 router = APIRouter(prefix="/urls",tags=["URLs"])
 @router.post("/shorten",response_model=schemas.URLResponse)
@@ -47,13 +48,16 @@ def owned(code:str, user, db: Session, trashed: bool):
 def soft_delete(code: str, user=Depends(require_user), db: Session=Depends(get_db)):
     owned(code, user, db, trashed=False).deleted_at=func.now()
     db.commit()
+    cache.drop(code)
 
 @router.post("/{code}/restore", status_code=204)
 def restore(code: str, user=Depends(require_user), db: Session=Depends(get_db)):
     owned(code, user, db, trashed=True).deleted_at = None
     db.commit()
+    cache.drop(code)
 
 @router.delete("/{code}/permanent", status_code=204)
 def hard_delete(code: str, user=Depends(require_user), db: Session=Depends(get_db)):
     db.delete(owned(code, user, db, trashed=True))
     db.commit()
+    cache.drop(code)
