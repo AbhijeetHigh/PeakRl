@@ -21,3 +21,14 @@ def drop(code):
         r.delete(f"url:{code}")
     except redis.RedisError:
         pass
+def hit(key, window):
+    try:
+        p = r.pipeline()
+        p.incr(key)
+        p.expire(key, window, nx=True)
+        p.ttl(key)
+        count, _, ttl = p.execute()
+        return count, ttl
+    except redis.RedisError as e:
+        print("redis error", e, flush=True)
+        return 0, 0

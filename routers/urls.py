@@ -7,9 +7,11 @@ from utils import id_to_base62
 import os
 from routers.auth import current_user, require_user
 import cache
+from ratelimit import limit
 
 router = APIRouter(prefix="/urls",tags=["URLs"])
-@router.post("/shorten",response_model=schemas.URLResponse)
+@router.post("/shorten",response_model=schemas.URLResponse,
+             dependencies=[Depends(limit("shorten", 20, 60))])
 def create_short_url(item: schemas.URLCreate, db: Session = Depends(get_db)
                     ,user = Depends(current_user)):
     db_url=models.URL(target_url=str(item.target_url),
