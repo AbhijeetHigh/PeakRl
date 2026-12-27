@@ -4,14 +4,20 @@ import redis
 r = redis.Redis.from_url(os.environ["REDIS_URL"], decode_responses=True,
                          socket_connect_timeout=0.5, socket_timeout=0.5,)
 
+ENABLED = os.environ.get("CACHE_ENABLED", "1") == "1"
+
 TIL=3600
 def get(code):
+    if not ENABLED:
+        return None
     try:
         return r.get(f"url:{code}")
     except redis.RedisError:
         return None
 
 def put(code, target):
+    if not ENABLED:
+        return None
     try:
         r.set(f"url:{code}", target, ex=TIL)
     except redis.RedisError:
